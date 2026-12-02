@@ -1,0 +1,162 @@
+/*
+ * project-462.cpp  -  Under-mattress BCG + ECG data logger for Raspberry Pi Pico (C/C++, Pico SDK)
+ *
+ * Streams CSV over USB serial, one line per sample at FS_HZ:
+ *      n,bcg,ecg,lo
+ *   n   : sample index (time = n / FS_HZ seconds; exact, from the ADC's crystal clock)
+ *   bcg : BCG_FINAL  (GP27 / ADC1, pin 32), sum of OVERSAMPLE 12-bit readings -> 0..65520
+ *   ecg : FINAL_ECG  (GP26 / ADC0, pin 31), same scale
+ *   lo  : AD8232 lead-off flags, bit0 = LO+ (GP14), bit1 = LO- (GP15); non-zero = electrode off
+ *
+ * Volts = value * 3.3 / 65535   (same format as the PC scripts logger.py / analyze.py expect)
+ *
+ * How it works
+ *   The ADC free-runs in hardware round-robin mode (ADC0=ECG, ADC1=BCG, ADC0, ADC1, ...) paced by its
+ *   own 48 MHz clock, so sample timing has no software jitter. An interrupt drains the ADC FIFO,
+ *   sums OVERSAMPLE readings per channel, and pushes finished samples into a ring buffer.
+ *   The main loop prints them over USB. If USB stalls, samples queue in the buffer (~4 s);
+ *   if it overflows, a "# overflow" line is printed and the PC logger will report the gap in n.
+ */
+
+#include <stdio.h>
+#include <inttypes.h>
+#include "pico/stdlib.h"
+#include "pico/stdio_usb.h"
+#include "hardware/adc.h"
+#include "hardware/irq.h"
+#include "hardware/gpio.h"
+#include "hardware/sync.h"
+
+/* ------------------------------ configuration ------------------------------ */
+#define FS_HZ        250u   /* output samples per second, per channel             */
+#define OVERSAMPLE   16u    /* ADC readings summed per output sample (~2 extra bits) */
+#define N_CH         2u
+#define ADC_RATE_HZ  (FS_HZ * OVERSAMPLE * N_CH)   /* 8000 conversions/s total      */
+
+#define ECG_GPIO     26u    /* ADC0, pin 31 - FINAL_ECG */
+#define BCG_GPIO     27u    /* ADC1, pin 32 - BCG_FINAL */
+#define ECG_ADC_CH   0u
+#define BCG_ADC_CH   1u
+#define LO_PLUS_PIN  14u
+#define LO_MINUS_PIN 15u
+
+#define RB_SIZE      1024u  /* ring buffer length in samples (power of 2) = ~4 s at 250 Hz */
+/* --------------------------------------------------------------------------- */
+
+typedef struct {
+    uint32_t n;
+    uint16_t bcg;
+    uint16_t ecg;
+    uint8_t  lo;
+} sample_t;
+
+static sample_t rb[RB_SIZE];
+static volatile uint32_t rb_head = 0;      /* written by IRQ  */
+static volatile uint32_t rb_tail = 0;      /* written by main */
+static volatile uint32_t overflow_count = 0;
+static volatile uint32_t adc_error_count = 0;
+
+/* IRQ-only state */
+static uint32_t acc_bcg = 0, acc_ecg = 0, n_acc = 0, sample_n = 0;
+static uint32_t slot = 0;                   /* 0 = next FIFO entry is ECG (ADC0), 1 = BCG (ADC1) */
+
+static void adc_fifo_irq_handler(void) {
+    while (!adc_fifo_is_empty()) {
+        uint16_t v = adc_fifo_get();
+        if (v & 0x8000u) adc_error_count++;   /* conversion error flag */
+        v &= 0x0FFFu;
+
+        if (slot == 0) acc_ecg += v; else acc_bcg += v;
+        slot ^= 1u;
+        if (slot != 0) continue;              /* wait until we have the BCG of this pair */
+
+        if (++n_acc < OVERSAMPLE) continue;
+
+        uint32_t head = rb_head;
+        if (head - rb_tail < RB_SIZE) {
+            sample_t *s = &rb[head & (RB_SIZE - 1u)];
+            s->n   = sample_n;
+            s->bcg = (uint16_t)acc_bcg;
+            s->ecg = (uint16_t)acc_ecg;
+            s->lo  = (uint8_t)(gpio_get(LO_PLUS_PIN) | (gpio_get(LO_MINUS_PIN) << 1));
+            __dmb();
+            rb_head = head + 1u;
+        } else {
+            overflow_count++;
+        }
+        sample_n++;                           /* always advance so gaps are visible on the PC */
+        acc_bcg = acc_ecg = n_acc = 0;
+    }
+}
+
+static void adc_start(void) {
+    adc_init();
+    adc_gpio_init(BCG_GPIO);
+    adc_gpio_init(ECG_GPIO);
+
+    adc_select_input(ECG_ADC_CH);                                  /* round robin starts at ADC0 */
+    adc_set_round_robin((1u << ECG_ADC_CH) | (1u << BCG_ADC_CH));  /* ADC0, ADC1, ADC0, ...      */
+    adc_fifo_setup(true,    /* write conversions to FIFO            */
+                   false,   /* no DMA                               */
+                   1,       /* IRQ when >= 1 sample in FIFO         */
+                   true,    /* include error flag (bit 15)          */
+                   false);  /* keep full 12-bit values              */
+    /* ADC clock is 48 MHz; one conversion every (1 + div) cycles */
+    adc_set_clkdiv(48000000.0f / (float)ADC_RATE_HZ - 1.0f);
+
+    irq_set_exclusive_handler(ADC_IRQ_FIFO, adc_fifo_irq_handler);
+    adc_irq_set_enabled(true);
+    irq_set_enabled(ADC_IRQ_FIFO, true);
+    adc_fifo_drain();
+    adc_run(true);
+}
+
+int main(void) {
+    stdio_init_all();
+
+    gpio_init(LO_PLUS_PIN);  gpio_set_dir(LO_PLUS_PIN, GPIO_IN);  gpio_pull_down(LO_PLUS_PIN);
+    gpio_init(LO_MINUS_PIN); gpio_set_dir(LO_MINUS_PIN, GPIO_IN); gpio_pull_down(LO_MINUS_PIN);
+
+#ifdef PICO_DEFAULT_LED_PIN   /* plain Pico / Pico 2; the Pico W LED is on the Wi-Fi chip */
+    gpio_init(PICO_DEFAULT_LED_PIN);
+    gpio_set_dir(PICO_DEFAULT_LED_PIN, GPIO_OUT);
+#endif
+
+    adc_start();
+
+    bool was_connected = false;
+    uint32_t reported_overflow = 0, reported_errors = 0;
+
+    while (true) {
+        bool connected = stdio_usb_connected();
+        if (connected && !was_connected) {
+            /* a terminal / logger just opened the port: send a header */
+            printf("# BCG-ECG logger (project-462) fs=%u oversample=%u scale=0-65520\n", FS_HZ, OVERSAMPLE);
+            printf("n,bcg,ecg,lo\n");
+        }
+        was_connected = connected;
+
+        while (rb_tail != rb_head) {
+            __dmb();
+            sample_t s = rb[rb_tail & (RB_SIZE - 1u)];
+            rb_tail = rb_tail + 1u;
+
+            if (connected) {
+                printf("%" PRIu32 ",%u,%u,%u\n", s.n, s.bcg, s.ecg, s.lo);
+            }
+#ifdef PICO_DEFAULT_LED_PIN
+            if (s.n % FS_HZ == 0) gpio_xor_mask(1u << PICO_DEFAULT_LED_PIN);  /* 0.5 Hz blink */
+#endif
+        }
+
+        if (connected && overflow_count != reported_overflow) {
+            reported_overflow = overflow_count;
+            printf("# overflow total=%" PRIu32 "\n", reported_overflow);
+        }
+        if (connected && adc_error_count != reported_errors) {
+            reported_errors = adc_error_count;
+            printf("# adc_error total=%" PRIu32 "\n", reported_errors);
+        }
+        tight_loop_contents();
+    }
+}

@@ -1,0 +1,65 @@
+* BCG under-mattress front end - corrected (single 3.3 V supply, Pico GP26)
+* Open in LTspice (File > Open, choose *.cir) or run in ngspice.
+* Generic rail-to-rail op-amp model below stands in for MCP6004 / MCP6001.
+
+VCC vcc 0 3.3
+
+* ---------- VREF 1.65 V ----------
+R10 vcc vdiv 100k
+R11 vdiv 0 100k
+C5  vdiv 0 10u
+XU5 vdiv vref vref vcc 0 RROPAMP
+C6  vref 0 1u
+
+* ---------- Piezo model: series voltage sources + 244 pF ----------
+* respiration 50 mV @0.25 Hz, heartbeat 15 mV @1.2 Hz, hum 20 mV @60 Hz
+Vresp n1 vref SINE(0 0.05 0.25) AC 1
+Vbeat n2 n1 SINE(0 0.015 1.2)
+Vhum  n3 n2 SINE(0 0.02 60)
+Cp    n3 pz 244p
+
+* ---------- Input protection ----------
+* D1, D2 clamp diodes removed (not fitted); Rs raised to 100k instead
+Rs pz sum 100k
+
+* ---------- U1 charge amplifier ----------
+XU1 vref sum u1o vcc 0 RROPAMP
+Rf  sum u1o 470Meg
+Cf  sum u1o 10n
+
+* ---------- U2 non-inverting gain x101 ----------
+XU2 u1o u2n u2o vcc 0 RROPAMP
+R3  u2o u2n 100k
+R4  u2n vref 1k
+
+* ---------- U3 Sallen-Key low-pass ~32 Hz, Q ~0.74 ----------
+R5 u2o sk1 33k
+R6 sk1 sk2 33k
+C1 sk1 u3o 220n
+C2 sk2 0 100n
+XU3 sk2 u3o u3o vcc 0 RROPAMP
+
+* ---------- U4 AC-coupled gain x8 ----------
+C3 u3o u4p 4.7u
+R7 u4p vref 3.3Meg
+XU4 u4p u4n u4o vcc 0 RROPAMP
+R8  u4n vref 10k
+RV1 u4o u4n 70k
+
+* ---------- Output to Pico GP26 ----------
+R9 u4o gp26 1k
+C4 gp26 0 100n
+
+* ---------- Models ----------
+.model DLL D(Is=5p N=1.8 Cjo=2p)
+.subckt RROPAMP inp inn out vcc vee
+G1 0 n1 inp inn 1m
+R1 n1 0 100Meg
+C1 n1 0 159p
+B1 out 0 V=min(max(V(n1)+1.65,V(vee)+0.02),V(vcc)-0.02)
+.ends RROPAMP
+
+* ---------- Analyses (keep one active) ----------
+.ac dec 100 0.001 1000
+*.tran 0 60 30 1m
+.end

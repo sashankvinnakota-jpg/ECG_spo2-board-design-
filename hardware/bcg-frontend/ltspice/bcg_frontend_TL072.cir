@@ -1,0 +1,61 @@
+* BCG front end - TL072 version (+/-9 V batteries, safe 0-3.3 V output to Pico GP26)
+* Generic op-amp below approximates a TL072 (3 MHz GBW, output swings to ~1.5 V from rails).
+
+VPOS vp 0 9
+VNEG 0 vn 9
+V33  v33 0 3.3          ; Pico 3V3(OUT)
+
+* Piezo model: series sources + 244 pF
+Vresp n1 0 SINE(0 0.05 0.25) AC 1
+Vbeat n2 n1 SINE(0 0.015 1.2)
+Vhum  n3 n2 SINE(0 0.02 60)
+Cp    n3 pz 244p
+Rs    pz sum 100k
+
+* U1 charge amp
+XU1 0 sum u1o vp vn TL072G
+* T-network = ~100 MOhm equivalent (largest part 470k)
+RT1 sum tm 470k
+RT2 tm u1o 470k
+RT3 tm 0 2.2k
+Cf  sum u1o 33n
+
+* AC coupling U1 -> U2 (blocks U1 offset, which the T-network multiplies x215)
+Cc u1o u2p 11u   ; two 22uF electrolytics back-to-back
+Rx u2p 0 470k
+
+* U2 x101
+XU2 u2p u2n u2o vp vn TL072G
+R3  u2o u2n 100k
+R4  u2n 0 1k
+
+* U3 Sallen-Key ~32 Hz
+R5 u2o sk1 33k
+R6 sk1 sk2 33k
+C1 sk1 u3o 220n
+C2 sk2 0 100n
+XU3 sk2 u3o u3o vp vn TL072G
+
+* U4 AC-coupled gain x120
+C3 u3o u4p 11u   ; two 22uF electrolytics back-to-back
+R7 u4p 0 470k
+XU4 u4p u4n u4o vp vn TL072G
+R8  u4n 0 680
+RV1 u4o u4n 82k    ; 100k trimmer
+
+* Output level shift: GP26 = 1.65 V + 0.16 * V(u4o), always inside 0-3.3 V
+Ra u4o gp26 47k
+Rb v33 gp26 15k
+Rc gp26 0 22k
+C4 gp26 0 100n
+
+.subckt TL072G inp inn out vcc vee
+G1 0 n1 inp inn 1m
+R1 n1 0 200Meg
+C1 n1 0 1.06n
+B1 out 0 V=min(max(V(n1),V(vee)+1.5),V(vcc)-1.5)
+.ends TL072G
+
+.ac dec 100 0.001 1000
+*.tran 0 60 30 1m
+.end
