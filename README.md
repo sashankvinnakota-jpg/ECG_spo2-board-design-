@@ -20,7 +20,7 @@ Heart and breathing monitoring two ways, recorded on the same Raspberry Pi Pico 
 | `hardware/bcg-frontend/kicad/` | KiCad 7 schematic of the BCG front end (v3.3), with PDF/PNG export and netlist |
 | `hardware/bcg-frontend/ltspice/` | SPICE netlists of earlier front-end versions |
 | `hardware/bcg-frontend/schematics/` | Schematic images of each front-end revision |
-| `hardware/ecg-board/` | ECG board design files (see the README there) |
+| `hardware/ecg-board/` | ECG board: Altium project, schematic, 4-layer PCB, Gerbers / JLCPCB upload package |
 | `data/` | All recordings (CSV), described in `data/README.md` |
 | `docs/` | Report, slides and scope captures |
 

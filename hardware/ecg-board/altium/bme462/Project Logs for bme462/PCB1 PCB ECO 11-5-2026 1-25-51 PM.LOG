@@ -1,0 +1,5 @@
+Added Pin To Net: NetName=D3V3 Pin=C1-1
+Added Pin To Net: NetName=D3V3 Pin=L1-1
+Added Pin To Net: NetName=A3V3 Pin=L1-2
+Added Pin To Net: NetName=AGND Pin=L2-1
+Added Pin To Net: NetName=DGND Pin=L2-2

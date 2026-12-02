@@ -1,0 +1,5 @@
+Added Pin To Net: NetName=NetC4_1 Pin=U7-2
+Added Pin To Net: NetName=AGND Pin=U7-3
+Added Pin To Net: NetName=NetC4_1 Pin=U7-4
+Added Pin To Net: NetName=nA3V3 Pin=U7-5
+Added Pin To Net: NetName=A3V3 Pin=U7-8

@@ -1,0 +1,105 @@
+Added Component: Designator=C1(Capacitor_TANT_TH)
+Added Component: Designator=C2(Capacitor_CER_TH)
+Added Component: Designator=C3(Capacitor_CER_TH)
+Added Component: Designator=C4(Capacitor_TANT_TH)
+Added Component: Designator=C5(Capacitor_TANT_TH)
+Added Component: Designator=J1(STX-3000)
+Added Component: Designator=L1(Ferrite_Bead)
+Added Component: Designator=L2(Ferrite_Bead)
+Added Component: Designator=R1(Resistor_CarbonFilm)
+Added Component: Designator=R2(Resistor_CarbonFilm)
+Added Component: Designator=R3(Resistor_CarbonFilm)
+Added Component: Designator=R4(Resistor_CarbonFilm)
+Added Component: Designator=R5(Resistor_CarbonFilm)
+Added Component: Designator=R6(Resistor_CarbonFilm)
+Added Component: Designator=u4(BOB-12918)
+Added Component: Designator=U1(DIP-8)
+Added Component: Designator=U2(Pico2_TP)
+Add component (AddParameter): Name = "Supplier 1"; Value = "Newark"; VariantName = "[No Variations]"
+Add component (AddParameter): Name = "Supplier Part Number 1"; Value = "SC1632"; VariantName = "[No Variations]"
+Added Component: Designator=U3(DIP-8)
+Added Component: Designator=U5(DIP-8)
+Add component (AddParameter): Name = "Supplier 1"; Value = "Arrow Electronics"; VariantName = "[No Variations]"
+Add component (AddParameter): Name = "Supplier Part Number 1"; Value = "TL072IDR"; VariantName = "[No Variations]"
+Added Component: Designator=U6(Header_7)
+Added Component: Designator=U7(DIP-8)
+Added Pin To Net: NetName=A3V3 Pin=R5-2
+Added Pin To Net: NetName=A3V3 Pin=U3-7
+Added Pin To Net: NetName=A3V3 Pin=U5-8
+Added Net: Name=A3V3
+Added Pin To Net: NetName=AGND Pin=C5-2
+Added Pin To Net: NetName=AGND Pin=R6-2
+Added Pin To Net: NetName=AGND Pin=U5-3
+Added Pin To Net: NetName=AGND Pin=U6-7
+Added Net: Name=AGND
+Added Pin To Net: NetName=BAND Pin=C2-2
+Added Pin To Net: NetName=BAND Pin=R1-1
+Added Pin To Net: NetName=BAND Pin=R4-2
+Added Pin To Net: NetName=BAND Pin=U5-1
+Added Net: Name=BAND
+Added Pin To Net: NetName=D3V3 Pin=U1-8
+Added Pin To Net: NetName=D3V3 Pin=U2-36
+Added Pin To Net: NetName=D3V3 Pin=U2-36
+Added Pin To Net: NetName=D3V3 Pin=u4-5
+Added Net: Name=D3V3
+Added Pin To Net: NetName=DGND Pin=U2-33
+Added Pin To Net: NetName=DGND Pin=U2-33
+Added Pin To Net: NetName=DGND Pin=u4-6
+Added Net: Name=DGND
+Added Pin To Net: NetName=INST Pin=C3-1
+Added Pin To Net: NetName=INST Pin=U3-6
+Added Net: Name=INST
+Added Pin To Net: NetName=LEVL Pin=R3-1
+Added Pin To Net: NetName=LEVL Pin=U5-7
+Added Pin To Net: NetName=LEVL Pin=U6-5
+Added Net: Name=LEVL
+Added Pin To Net: NetName=nA3V3 Pin=C5-1
+Added Pin To Net: NetName=nA3V3 Pin=U5-4
+Added Net: Name=nA3V3
+Added Pin To Net: NetName=NetC2_1 Pin=C2-1
+Added Pin To Net: NetName=NetC2_1 Pin=R1-2
+Added Pin To Net: NetName=NetC2_1 Pin=R2-1
+Added Pin To Net: NetName=NetC2_1 Pin=U5-2
+Added Net: Name=NetC2_1
+Added Pin To Net: NetName=NetC3_2 Pin=C3-2
+Added Pin To Net: NetName=NetC3_2 Pin=R2-2
+Added Net: Name=NetC3_2
+Added Pin To Net: NetName=NetC4_1 Pin=C4-1
+Added Pin To Net: NetName=NetC4_1 Pin=C4-2
+Added Net: Name=NetC4_1
+Added Pin To Net: NetName=NetR3_2 Pin=R3-2
+Added Pin To Net: NetName=NetR3_2 Pin=R4-1
+Added Pin To Net: NetName=NetR3_2 Pin=U5-6
+Added Net: Name=NetR3_2
+Added Pin To Net: NetName=NetR5_1 Pin=R5-1
+Added Pin To Net: NetName=NetR5_1 Pin=R6-1
+Added Pin To Net: NetName=NetR5_1 Pin=U5-5
+Added Net: Name=NetR5_1
+Added Pin To Net: NetName=NetU1_5 Pin=U1-5
+Added Pin To Net: NetName=NetU1_5 Pin=U3-1
+Added Net: Name=NetU1_5
+Added Pin To Net: NetName=NetU1_6 Pin=U1-6
+Added Pin To Net: NetName=NetU1_6 Pin=U3-8
+Added Net: Name=NetU1_6
+Added Pin To Net: NetName=SCK Pin=U1-2
+Added Pin To Net: NetName=SCK Pin=U2-24
+Added Pin To Net: NetName=SCK Pin=U2-24
+Added Net: Name=SCK
+Added Pin To Net: NetName=SCL Pin=U2-12
+Added Pin To Net: NetName=SCL Pin=U2-12
+Added Pin To Net: NetName=SCL Pin=u4-3
+Added Net: Name=SCL
+Added Pin To Net: NetName=SDA Pin=U2-11
+Added Pin To Net: NetName=SDA Pin=U2-11
+Added Pin To Net: NetName=SDA Pin=u4-4
+Added Net: Name=SDA
+Added Pin To Net: NetName=SDI Pin=U1-3
+Added Pin To Net: NetName=SDI Pin=U2-25
+Added Pin To Net: NetName=SDI Pin=U2-25
+Added Net: Name=SDI
+Added Class: Name=Sheet1
+Added Rule: Name=Schematic Supply Nets
+Added Rule: Name=Schematic Supply Nets_1
+Added Rule: Name=Schematic Supply Nets_2
+Added Rule: Name=Schematic Supply Nets_3
+Added Rule: Name=Schematic Supply Nets_4
